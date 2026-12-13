@@ -20,7 +20,7 @@ import {
   type Period,
   type PeriodToSave,
 } from "./expenses";
-import { isRecordType, live, type RecordType } from "./trash";
+import { isRecordType, live, purge, type TrashReference, type RecordType } from "./trash";
 import { isValidMonth, monthOf, monthName, type Month } from "./month";
 import { isIncomeMethod, isPaymentMethod, type PaymentMethod } from "./payment-methods";
 import { isJar, validatePercentages, type Percentages } from "./jars";
@@ -41,6 +41,7 @@ export type Command =
   /** Changes a tag's name across the whole history; `merge` confirms joining it to one that already exists. */
   | { type: "rename-tag"; from: string; to: string; merge: boolean }
   | { type: "delete"; record: RecordType; id: number }
+  | { type: "purge"; items: TrashReference[] }
   | { type: "restore"; record: RecordType; id: number };
 
 export type { Result };
@@ -86,6 +87,7 @@ export function monthBornBy(command: Command): Month | null {
     case "rename-tag":
     case "delete":
     case "restore":
+    case "purge":
       return null;
   }
 }
@@ -110,6 +112,8 @@ function run(state: State, command: Command, today: IsoDate): Result<State> {
       return renameTag(state, command.from, command.to, command.merge);
     case "delete":
       return setTrashMark(state, command.record, command.id, today);
+    case "purge":
+      return purge(state, command.items);
     case "restore":
       return setTrashMark(state, command.record, command.id, null);
   }
@@ -256,7 +260,7 @@ function renameTag(state: State, from: string, to: string, merge: boolean): Resu
 function saveIncome(state: State, data: IncomeToSave): Result<State> {
   const error = validateIncome(data);
   if (error) return { ok: false, error };
-  const incomes = writeToList(state.incomes, { ...data, description: data.description.trim() });
+  const incomes = writeToList(state.incomes, { ...data, description: data.description.trim() }, state.highestDeletedId);
   if (!incomes) return { ok: false, error: "Essa entrada não existe mais." };
   return { ok: true, value: { ...state, incomes } };
 }
@@ -275,7 +279,7 @@ function saveExpense(state: State, data: ExpenseToSave): Result<State> {
     tag: normalizeTypedTag(data.tag),
     // The prepayments belong to the purchase and stay where they are: this command doesn't touch them.
     prepayments: previous?.prepayments ?? [],
-  });
+  }, state.highestDeletedId);
   if (!expenses) return { ok: false, error: "Esse lançamento não existe mais." };
   return { ok: true, value: { ...state, expenses } };
 }
@@ -314,7 +318,7 @@ function savePrepayment(state: State, data: PrepaymentToSave): Result<State> {
   if (data.id !== undefined && !live(purchase.prepayments).some((p) => p.id === data.id)) {
     return { ok: false, error: "Essa antecipação não existe mais." };
   }
-  const id = data.id ?? nextId(purchases(state).flatMap((p) => p.prepayments));
+  const id = data.id ?? nextId(purchases(state).flatMap((p) => p.prepayments), state.highestDeletedId);
   const prepayment: Prepayment = { id, date: data.date, installments: data.installments, amount: data.amount, deletedAt: null };
   // In id order, which is how the database returns them: correcting one doesn't change its place.
   const prepayments = [...purchase.prepayments.filter((p) => p.id !== id), prepayment].sort((a, b) => a.id - b.id);
@@ -390,7 +394,7 @@ function createRecurring(state: State, data: RecurringToCreate): Result<State> {
   if (error) return { ok: false, error };
   const start = monthOf(data.date);
   const recurring: Recurring = {
-    id: nextId(state.expenses),
+    id: nextId(state.expenses, state.highestDeletedId),
     kind: "recurring",
     day: Number(data.date.slice(8)),
     periods: [periodFrom(start, data)],
@@ -464,7 +468,7 @@ const replaceExpense = (state: State, updated: Recurring): State => ({
 });
 
 /** The next id, counting those in the trash: a new record never reuses another's. */
-const nextId = (list: { id: number }[]) => Math.max(0, ...list.map((r) => r.id)) + 1;
+const nextId = (list: { id: number }[], floor = 0) => list.reduce((max, r) => Math.max(max, r.id), floor) + 1;
 
 /**
  * Without id, appends with the next id, counting those in the trash; with id, replaces the
@@ -474,8 +478,9 @@ const nextId = (list: { id: number }[]) => Math.max(0, ...list.map((r) => r.id))
 function writeToList<T extends { id: number; deletedAt: IsoDate | null }>(
   list: T[],
   { id, ...fields }: Omit<T, "id" | "deletedAt"> & { id?: number },
+  highestDeletedId?: number,
 ): T[] | null {
-  if (id === undefined) return [...list, { id: nextId(list), ...fields, deletedAt: null } as T];
+  if (id === undefined) return [...list, { id: nextId(list, highestDeletedId), ...fields, deletedAt: null } as T];
   if (!list.some((r) => r.id === id && r.deletedAt === null)) return null;
   return list.map((r) => (r.id === id ? ({ id, ...fields, deletedAt: null } as T) : r));
 }

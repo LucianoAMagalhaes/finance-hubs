@@ -12,7 +12,7 @@ export const monthBudget = sqliteTable("month_budget", {
   pleasures: integer("pleasures").notNull(),
 });
 
-/** Money coming in (ADR-0003). Never deleted for good: the trash is a mark. */
+/** Money coming in (ADR-0003). */
 export const income = sqliteTable("income", {
   id: integer("id").primaryKey(),
   /** "YYYY-MM-DD" */
@@ -28,8 +28,7 @@ export const income = sqliteTable("income", {
 
 /**
  * An expense in the purchase form, one-off or in installments (ADR-0003). Stores
- * the total; the occurrences are derived (ADR-0002). Never deleted for good: the
- * trash is a mark. Shares the numbering with `recurring`: the domain gives the id.
+ * the total; the occurrences are derived (ADR-0002). Shares the numbering with `recurring`: the domain gives the id.
  */
 export const expense = sqliteTable("expense", {
   id: integer("id").primaryKey(),
@@ -50,8 +49,7 @@ export const expense = sqliteTable("expense", {
 
 /**
  * The prepayment of the last installments of an installment purchase (ADR-0005).
- * Has no jar, method or tag: it inherits the purchase's. Never deleted for good:
- * the trash is a mark, and deleting the purchase doesn't delete the row.
+ * Has no jar, method or tag: it inherits the purchase's. Moving the purchase to the trash preserves its prepayments.
  */
 export const prepayment = sqliteTable("prepayment", {
   id: integer("id").primaryKey(),
@@ -104,3 +102,9 @@ export const period = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.recurring, t.since] })],
 );
+
+/** Keeps identifiers from being reused by a stale tab after permanent deletion. */
+export const deletedRecordSequence = sqliteTable("deleted_record_sequence", {
+  id: integer("id").primaryKey(),
+  highestId: integer("highest_id").notNull(),
+});

@@ -111,7 +111,7 @@ export function IncomeForm({ income, proposedDate, save, delete: remove, close }
         <footer>
           {income && (
             <button type="button" className="btn delete" disabled={running} onClick={() => run(remove)} title="Vai para a lixeira, de onde volta intacta">
-              Apagar
+              Mover para a lixeira
             </button>
           )}
           <button type="button" className="btn" onClick={close}>

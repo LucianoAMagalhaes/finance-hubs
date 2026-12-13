@@ -247,6 +247,22 @@ describe("editing the percentages", () => {
   });
 });
 
+it("refreshes the open trash after another tab restores an item from a pending selection", async () => {
+  const initial = after(saveIncome(TODAY), saveIncome(TODAY),
+    { type: "delete", record: "income", id: 1 }, { type: "delete", record: "income", id: 2 });
+  const restored = apply(initial, { type: "restore", record: "income", id: 1 }, TODAY);
+  if (!restored.ok) throw new Error(restored.error);
+  const flow = createMonthFlow(initial, {
+    today: TODAY,
+    execute: async (command) => ({ ...apply(restored.value, command, TODAY), currentState: restored.value }),
+  });
+  flow.openTrash();
+  expect(await flow.purge(flow.snapshot().trash)).toContain("Revise a seleção");
+  expect(flow.snapshot().trashOpen).toBe(true);
+  expect(flow.snapshot().trash.map(item => item.id)).toEqual([2]);
+  expect(flow.snapshot().view.incomes.map(item => item.id)).toEqual([1]);
+});
+
 describe("subscribe", () => {
   it("notifies subscribers on each change, and the snapshot does not change between them", () => {
     const { flow } = build();

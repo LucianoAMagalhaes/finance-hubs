@@ -197,7 +197,7 @@ export function MonthScreen({ initialState, today }: Props) {
       {rename !== null && (
         <RenameTagForm rename={rename} preview={flow.previewRename} submit={flow.renameTag} close={flow.closeRename} />
       )}
-      {trashOpen && <Trash items={trash} restore={flow.restore} close={flow.closeTrash} />}
+      {trashOpen && <Trash items={trash} restore={flow.restore} purge={flow.purge} close={flow.closeTrash} />}
 
       {/* In a narrow window, recording goes through here; in the wide layout, through the top bar. */}
       <FloatingButton newIncome={newIncome} newExpense={newExpense} />
