@@ -67,7 +67,7 @@ export {
   type IncomeMethod,
   type PaymentMethod,
 } from "./payment-methods";
-export { trashItems, type TrashItem, type RecordType } from "./trash";
+export { trashItems, type TrashItem, type TrashReference, type RecordType } from "./trash";
 export {
   isJar,
   jarName,

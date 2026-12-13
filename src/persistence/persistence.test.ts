@@ -8,6 +8,7 @@ import {
   JARS,
   projectMonth,
   tagsInUse,
+  trashItems,
   type Command,
   type Purchase,
   type State,
@@ -234,6 +235,54 @@ describe("persistence", () => {
       [1, 30_000],
       [2, 35_000],
     ]);
+  });
+
+  it("purges a selection across months with its dependent rows and preserves monthly budgets", () => {
+    const db = open();
+    const trashed = executeOk(db,
+      saveIncome({ date: "2026-09-05" }),
+      saveExpense({ date: "2026-01-15", jar: "comfort", amount: 389_900, installments: 10 }),
+      prepay({ date: "2026-07-20", installments: 1, amount: 36_000 }),
+      prepay({ date: "2026-08-10", installments: 1, amount: 35_000 }),
+      { type: "delete", record: "prepayment", id: 1 },
+      createRecurring({ date: "2026-03-01" }),
+      changeRecurring(2, "2026-06", { amount: 12_000 }),
+      { type: "delete", record: "expense", id: 1 },
+      { type: "delete", record: "expense", id: 2 },
+      { type: "delete", record: "income", id: 1 },
+    );
+    const result = executeOk(db, { type: "purge", items: trashItems(trashed) });
+    expect(result.incomes).toEqual([]);
+    expect(result.expenses).toEqual([]);
+    expect(loadState(open())).toEqual(result);
+    for (const month of Object.keys(trashed.budgets) as Month[]) {
+      expect(projectMonth(result, month)).toEqual(projectMonth(trashed, month));
+    }
+    const next = executeOk(open(), saveIncome({ date: TODAY }));
+    expect(next.incomes[0]!.id).toBeGreaterThan(1);
+  });
+
+  it("removes an undone prepayment without affecting its purchase or the other prepayments", () => {
+    const db = open();
+    const state = executeOk(db,
+      saveExpense({ date: "2026-01-15", jar: "comfort", amount: 389_900, installments: 10 }),
+      prepay({ date: "2026-07-20", installments: 1, amount: 36_000 }),
+      prepay({ date: "2026-08-10", installments: 1, amount: 35_000 }),
+      { type: "delete", record: "prepayment", id: 1 },
+    );
+    executeOk(db, { type: "purge", items: trashItems(state) });
+    const purchase = state.expenses[0] as Purchase;
+    expect(loadState(open()).expenses).toEqual([{ ...purchase, prepayments: [purchase.prepayments[1]] }]);
+  });
+
+  it("returns the current state and removes nothing when another connection restores a selected item", () => {
+    const db = open();
+    const trashed = executeOk(db, saveIncome({ date: TODAY }), saveIncome({ date: TODAY }),
+      { type: "delete", record: "income", id: 1 }, { type: "delete", record: "income", id: 2 });
+    const restored = executeOk(open(), { type: "restore", record: "income", id: 1 });
+    const result = executeOnDatabase(db, { type: "purge", items: trashItems(trashed) }, TODAY);
+    expect(result).toMatchObject({ ok: false, currentState: restored });
+    expect(loadState(db)).toEqual(restored);
   });
 
   it("an undone prepayment comes back from the trash through the database, and the installments come back with it", () => {

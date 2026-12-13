@@ -177,9 +177,12 @@ o dia em que foi apagado, não uma remoção: o registro volta intacto ao ser re
 ele não gera receita nem ocorrência, e não pode ser corrigido sem antes voltar. Apagar um parcelado
 leva as suas antecipações junto, e elas voltam com ele; restaurar uma antecipação sozinha revalida
 contra o parcelado como ele está, e é recusado se as parcelas não couberem mais. Apagar nunca leva
-o orçamento do mês junto, e a lixeira não se esvazia: nada é destruído de vez. A única exceção são
-as vigências que um encerramento descarta: elas somem de vez, sem passar pela lixeira.
-_Code_: `Trash`; apagar, `delete`; restaurar, `restore`
+o orçamento do mês junto. Os itens ficam na lixeira por tempo indeterminado. A exclusão definitiva
+exige confirmação e aceita um ou mais itens de qualquer mês em uma única operação. Excluir um
+parcelado elimina suas antecipações, inclusive as desfeitas. Excluir um recorrente elimina suas
+vigências. Excluir só uma antecipação preserva o parcelado e as demais antecipações. As vigências
+que um encerramento descarta somem de vez, sem passar pela lixeira.
+_Code_: `Trash`; apagar, `delete`; restaurar, `restore`; excluir definitivamente, `purge`
 _Avoid_: Excluídos, arquivo, histórico
 
 ### Os agregados do mês

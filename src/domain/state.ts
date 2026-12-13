@@ -10,6 +10,7 @@ import type { Percentages } from "./jars";
 export type State = {
   /** The budget of every month already born. One row per month, never deleted. */
   budgets: Partial<Record<Month, Percentages>>;
+  highestDeletedId?: number;
   incomes: Income[];
   expenses: Expense[];
 };

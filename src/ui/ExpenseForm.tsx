@@ -269,7 +269,7 @@ export function ExpenseForm({ expense, month, tags, proposedDate, save, delete: 
                   : "Vai para a lixeira, de onde volta intacto"
               }
             >
-              {wasInstallments ? `Apagar as ${purchase.installments} parcelas` : "Apagar"}
+              {wasInstallments ? `Mover as ${purchase.installments} parcelas para a lixeira` : "Mover para a lixeira"}
             </button>
           )}
           {recurring && (

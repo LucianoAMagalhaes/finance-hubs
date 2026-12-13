@@ -1,7 +1,7 @@
-import { eq } from "drizzle-orm";
-import type { Prepayment, Purchase, Income, State, Expense, Month, Percentages, Recurring, Period } from "@/domain";
+import { eq, sql } from "drizzle-orm";
+import type { Prepayment, Purchase, Income, State, Expense, Month, Percentages, Recurring, Period, TrashReference } from "@/domain";
 import type { Database, Connection } from "./database";
-import { prepayment, income, expense, monthBudget, recurring, period } from "./schema";
+import { prepayment, income, expense, monthBudget, recurring, period, deletedRecordSequence } from "./schema";
 
 // No business rule here: validating and deriving belong to the domain. This
 // module only translates the state into rows and back.
@@ -157,15 +157,35 @@ export function load(db: Connection): State {
       .all()
       .map((r) => toRecurring(r, periods.filter((p) => p.recurring === r.id))),
   ].sort((a, b) => a.id - b.id);
-  return { budgets, incomes, expenses };
+  // Historical databases can still be inspected before their pending migrations run.
+  const hasSequence = db.get(sql`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'deleted_record_sequence'`);
+  const sequence = hasSequence ? db.select().from(deletedRecordSequence).get() : undefined;
+  return { budgets, incomes, expenses, ...(sequence && { highestDeletedId: sequence.highestId }) };
 }
 
-/**
- * Saves the state the commands returned, inside the caller's transaction.
- * Almost nothing is deleted (budget never, the rest goes to the trash as a
- * mark), so rows are only inserted or replaced. The exception is the periods,
- * which are rewritten per recurring expense: the one discarded on ending goes away.
- */
+/** Removes a validated batch in the same transaction that checked the trash. */
+export function removeTrashRows(tx: Connection, items: TrashReference[], highestId: number): void {
+  for (const { record, id } of items) {
+    switch (record) {
+      case "income":
+        tx.delete(income).where(eq(income.id, id)).run();
+        break;
+      case "prepayment":
+        tx.delete(prepayment).where(eq(prepayment.id, id)).run();
+        break;
+      case "expense":
+        tx.delete(prepayment).where(eq(prepayment.expense, id)).run();
+        tx.delete(period).where(eq(period.recurring, id)).run();
+        tx.delete(expense).where(eq(expense.id, id)).run();
+        tx.delete(recurring).where(eq(recurring.id, id)).run();
+        break;
+    }
+  }
+  tx.insert(deletedRecordSequence).values({ id: 1, highestId })
+    .onConflictDoUpdate({ target: deletedRecordSequence.id, set: { highestId } }).run();
+}
+
+/** Upserts the records and replaces each recurring expense's periods. */
 export function save(tx: Connection, state: State): void {
   for (const [month, percentages] of Object.entries(state.budgets)) {
     if (!percentages) continue;

@@ -988,6 +988,23 @@ dialog.sheet.trash {
   text-align: center;
   color: var(--ink-3);
 }
+.trash-toolbar, .trash-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.trash-toolbar {
+  justify-content: space-between;
+  padding-bottom: 8px;
+}
+.trash-actions {
+  flex-basis: 100%;
+  justify-content: flex-end;
+}
+.trash-actions .delete {
+  margin-right: 0;
+}
 .trash-items {
   list-style: none;
   margin: 0;
@@ -997,6 +1014,7 @@ dialog.sheet.trash {
 }
 .trash-items li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 10px 0;

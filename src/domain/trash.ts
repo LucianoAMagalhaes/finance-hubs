@@ -1,6 +1,6 @@
 import { incomeSourceName, type Income } from "./incomes";
 import { jarName } from "./jars";
-import type { Cents, IsoDate } from "@/shared";
+import type { Cents, IsoDate, Result } from "@/shared";
 import { purchases, type State } from "./state";
 import { startOf, type Prepayment, type Purchase, type Expense } from "./expenses";
 import { monthName, monthOf } from "./month";
@@ -20,6 +20,7 @@ export type TrashItem = {
   record: RecordType;
   id: number;
   deletedAt: IsoDate;
+  cascade?: "prepayments" | "periods";
   description: string;
   /** What it is worth; for a recurring expense, what its last period is worth. */
   amount: Cents;
@@ -67,6 +68,7 @@ function fromExpense(expense: Expense, deletedAt: IsoDate): TrashItem {
   return {
     record: "expense",
     id: expense.id,
+    ...(expense.kind === "recurring" ? { cascade: "periods" as const } : expense.prepayments.length ? { cascade: "prepayments" as const } : {}),
     deletedAt,
     description: fields.description,
     amount: fields.amount,
@@ -99,4 +101,35 @@ function fromPrepayment(prepayment: Prepayment, purchase: Purchase, deletedAt: I
     amount: prepayment.amount,
     where: [`Antecipação de ${howMany}`, monthName(monthOf(prepayment.date)), "volta a cortar as últimas que sobrarem"],
   };
+}
+
+export type TrashReference = Pick<TrashItem, "record" | "id" | "deletedAt">;
+
+/** Only independently visible trash items can be selected. Validate the entire batch before removal. */
+export function purge(state: State, items: TrashReference[]): Result<State> {
+  const visible = new Map(trashItems(state).map((item) => [`${item.record}-${item.id}`, item.deletedAt]));
+  const selected = { income: new Set<number>(), expense: new Set<number>(), prepayment: new Set<number>() };
+  if (!Array.isArray(items) || !items.length) return { ok: false, error: "Selecione pelo menos um item." };
+  let highestDeletedId = state.highestDeletedId ?? 0;
+  for (const item of items) {
+    if (!item || !isRecordType(item.record) || !Number.isSafeInteger(item.id) || !isValidTrashDate(item, visible)) {
+      return { ok: false, error: "A lixeira mudou. Nenhum item foi excluído. Revise a seleção." };
+    }
+    selected[item.record].add(item.id);
+    highestDeletedId = Math.max(highestDeletedId, item.id);
+  }
+  const expenses = state.expenses.filter((expense) => {
+    if (!selected.expense.has(expense.id)) return true;
+    if (expense.kind === "purchase") {
+      for (const p of expense.prepayments) highestDeletedId = Math.max(highestDeletedId, p.id);
+    }
+    return false;
+  }).map((expense) => expense.kind === "purchase" && selected.prepayment.size
+    ? { ...expense, prepayments: expense.prepayments.filter((p) => !selected.prepayment.has(p.id)) }
+    : expense);
+  return { ok: true, value: { ...state, highestDeletedId, expenses, incomes: state.incomes.filter((i) => !selected.income.has(i.id)) } };
+}
+
+function isValidTrashDate(item: TrashReference, visible: Map<string, IsoDate>): boolean {
+  return typeof item.deletedAt === "string" && visible.get(`${item.record}-${item.id}`) === item.deletedAt;
 }

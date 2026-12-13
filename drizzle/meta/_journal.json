@@ -162,6 +162,13 @@
       "when": 1791460800000,
       "tag": "0022_fund_questionnaire",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1797163533336,
+      "tag": "0023_deleted_record_sequence",
+      "breakpoints": true
     }
   ]
 }

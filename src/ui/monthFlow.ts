@@ -63,7 +63,7 @@ export type Screen = {
 };
 
 /** The door to the server: stores the command and returns the new state, or the refusal. */
-export type Execute = (command: Command) => Promise<Result<State>>;
+export type Execute = (command: Command) => Promise<Result<State> & { currentState?: State }>;
 
 /** The form as the flow keeps it: the prepayment by ids, resolved on every read. */
 type Form =
@@ -117,7 +117,7 @@ export function createMonthFlow(initialState: State, { today, execute }: { today
   async function send(command: Command, then: () => Partial<Memory> = () => ({})): Promise<string | null> {
     const preview = apply(memory.state, command, today);
     if (!preview.ok) return preview.error;
-    let result: Result<State>;
+    let result: Awaited<ReturnType<Execute>>;
     try {
       result = await execute(command);
     } catch (cause) {
@@ -126,7 +126,10 @@ export function createMonthFlow(initialState: State, { today, execute }: { today
       console.error(cause);
       return "Não foi possível falar com o servidor. Tente de novo.";
     }
-    if (!result.ok) return result.error;
+    if (!result.ok) {
+      if (result.currentState) update({ state: result.currentState });
+      return result.error;
+    }
     update({ state: result.value, ...then() });
     return null;
   }
@@ -186,6 +189,8 @@ export function createMonthFlow(initialState: State, { today, execute }: { today
     openTrash: () => update({ trashOpen: true }),
     closeTrash: () => update({ trashOpen: false }),
     restore: ({ record, id }: TrashItem) => send({ type: "restore", record, id }),
+
+    purge: (items: TrashItem[]) => send({ type: "purge", items: items.map(({ record, id, deletedAt }) => ({ record, id, deletedAt })) }),
 
     openRename: (tag: string) => update({ tagToRename: tag }),
     closeRename: () => update({ tagToRename: null }),
