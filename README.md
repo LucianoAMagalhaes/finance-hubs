@@ -2,7 +2,7 @@
 
 Orçamento doméstico pelo método dos 6 potes. App local, de usuário único, sem autenticação:
 Next.js full-stack em TypeScript com SQLite via Drizzle ([ADR-0004](docs/adr/0004-nextjs-full-stack-em-typescript.md)).
-O glossário está em [`CONTEXT.md`](CONTEXT.md).
+O glossário está em [`GLOSSARY.md`](GLOSSARY.md).
 
 ## Subir o app
 

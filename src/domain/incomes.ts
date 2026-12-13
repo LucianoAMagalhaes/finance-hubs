@@ -1,7 +1,7 @@
 import type { Cents, IsoDate } from "@/shared";
 import type { IncomeMethod } from "./payment-methods";
 
-// The fixed list of four sources (CONTEXT.md). The order is the screen's.
+// The fixed list of four sources (GLOSSARY.md). The order is the screen's.
 export const INCOME_SOURCES = [
   { id: "salary", name: "Salário" },
   { id: "freelance", name: "Freela" },

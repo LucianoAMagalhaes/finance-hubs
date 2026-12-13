@@ -1,4 +1,4 @@
-// The six jars belong to the app, not the user (CONTEXT.md). The order is the screen's.
+// The six jars belong to the app, not the user (GLOSSARY.md). The order is the screen's.
 export const JARS = [
   { id: "fixed-costs", name: "Custos Fixos" },
   { id: "financial-freedom", name: "Liberdade Financeira" },

@@ -1,5 +1,5 @@
 // The portfolio's domain: pure, no I/O, no DOM, no framework, and nothing from
-// the budget's domain (CONTEXT-MAP.md). Runs the same on the server and in the
+// the budget's domain (GLOSSARY-MAP.md). Runs the same on the server and in the
 // browser (ADR-0004). `today` always comes in as a parameter.
 export { apply, type PortfolioCommand } from "./commands";
 export { suggestContribution, validateContribution, type ContributionSuggestion, type ContributionAsset, type ContributionClass } from "./contributions";

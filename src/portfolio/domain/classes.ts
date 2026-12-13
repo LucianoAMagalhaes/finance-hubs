@@ -1,4 +1,4 @@
-// The five classes belong to the app, not the user (CONTEXT.md). The order is the screen's.
+// The five classes belong to the app, not the user (GLOSSARY.md). The order is the screen's.
 export const ASSET_CLASSES = [
   { id: "domestic-stocks", name: "Ações Nacionais" },
   { id: "international-stocks", name: "Ações Internacionais" },

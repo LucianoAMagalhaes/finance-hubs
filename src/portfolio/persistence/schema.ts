@@ -1,7 +1,7 @@
 import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 // The portfolio's tables, in the same SQLite file as the budget's and with no
-// relation to them (CONTEXT-MAP.md).
+// relation to them (GLOSSARY-MAP.md).
 
 /**
  * The target of each of the five classes: one row per class, created by the

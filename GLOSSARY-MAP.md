@@ -2,9 +2,9 @@
 
 ## Contextos
 
-- [Orçamento Doméstico](./CONTEXT.md): quanto cada pote recebeu num mês, qual era o seu limite e se
+- [Orçamento Doméstico](./GLOSSARY.md): quanto cada pote recebeu num mês, qual era o seu limite e se
   estourou
-- [Carteira de investimentos](./src/portfolio/CONTEXT.md): onde está o dinheiro investido, quanto
+- [Carteira de investimentos](./src/portfolio/GLOSSARY.md): onde está o dinheiro investido, quanto
   cada classe está longe do seu alvo e onde pôr o próximo aporte
 
 ## Relações

@@ -1,4 +1,4 @@
-// The fixed list of seven payment methods (CONTEXT.md). The order is the screen's.
+// The fixed list of seven payment methods (GLOSSARY.md). The order is the screen's.
 export const PAYMENT_METHODS = [
   { id: "cash", name: "Dinheiro" },
   { id: "credit-card", name: "Cartão de Crédito" },

@@ -4,7 +4,7 @@ import { paymentMethodName, PAYMENT_METHODS } from "./payment-methods";
 import type { JarGroup, MonthView } from "./projection";
 import { distinctTags } from "./tags";
 
-// The three axes belong to the app, not the user (CONTEXT.md). The order is the screen's.
+// The three axes belong to the app, not the user (GLOSSARY.md). The order is the screen's.
 export const AXES = [
   { id: "jar", name: "Pote" },
   { id: "payment-method", name: "Tipo de pagamento" },

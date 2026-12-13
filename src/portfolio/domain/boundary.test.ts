@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-// The two contexts have no relation (CONTEXT-MAP.md): the portfolio's domain
+// The two contexts have no relation (GLOSSARY-MAP.md): the portfolio's domain
 // takes generic pieces from `@/shared`, and nothing from the budget's.
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
